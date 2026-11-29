@@ -1,0 +1,85 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  quality:
+    name: Lint, types, unit tests, audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Dependency audit
+        run: npm audit --audit-level=high
+
+  database-and-e2e:
+    name: Database tests and end-to-end
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+
+      - name: Start local Supabase
+        run: npx supabase start -x studio,imgproxy,vector,logflare,supavisor,edge-runtime
+      - name: Lint database
+        run: npm run db:lint
+      - name: pgTAP tests
+        run: npm run test:db
+      - name: Generated types are current
+        run: |
+          npx supabase gen types typescript --schema public > /tmp/database.types.ts
+          npx prettier --stdin-filepath src/lib/supabase/database.types.ts < /tmp/database.types.ts > /tmp/database.types.formatted.ts
+          diff -u src/lib/supabase/database.types.ts /tmp/database.types.formatted.ts
+
+      # Only local-stack credentials (the Supabase CLI's fixed development keys) are written here.
+      - name: Write local environment
+        run: |
+          eval "$(npx supabase status -o env)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
+            echo "EMAIL_PROVIDER=console"
+            echo "NEXT_PUBLIC_AUTH_GOOGLE_ENABLED=false"
+            echo "NEXT_PUBLIC_AUTH_MICROSOFT_ENABLED=false"
+          } > .env.local
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests
+        run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7

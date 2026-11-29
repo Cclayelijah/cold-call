@@ -1,0 +1,22 @@
+---
+description: Frontend conventions (Next.js App Router, shadcn/ui, Tailwind)
+globs: src/app/**,src/components/**,src/modules/**/ui/**
+alwaysApply: false
+---
+
+# Frontend
+
+- Next.js 16 App Router: `params`, `searchParams`, `cookies()`, `headers()` are async. Middleware is `src/proxy.ts`.
+- Server components by default; add `"use client"` only for interactivity.
+- Use shadcn/ui primitives from `src/components/ui` and Lucide icons. Use semantic tokens
+  (`bg-background`, `text-muted-foreground`, `bg-primary`) not raw hex colors.
+- Dense, readable layouts: `text-sm` default, compact tables, no oversized cards, no decorative
+  gradients, minimal animation.
+- Forms: React Hook Form + Zod resolver with the same schema the server action uses; show
+  `fieldErrors` from `ActionResult`.
+- Tables: `src/components/data-table` with server-side pagination via URL search params.
+- Navigation items come from the nav registry with `permission` and `implemented` flags; never render
+  links to unbuilt modules or buttons that do nothing.
+- Every list has empty, loading and error states. Every interactive element is keyboard accessible
+  and labeled.
+- Toasts via `sonner` for action results; never swallow errors silently.

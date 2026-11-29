@@ -1,0 +1,18 @@
+---
+description: Module boundaries and layering for Cold Call Complex
+alwaysApply: true
+---
+
+# Architecture
+
+- Modular monolith. Domain code lives in `src/modules/<module>/{domain,application,persistence,ui}`.
+- `domain/`: pure TypeScript (no Supabase, no Next.js, no I/O). Unit test it.
+- `application/`: server actions/use cases. Order: Zod validate → `requireUser`/`requireOrgContext` →
+  fast-fail permission check → persistence call → `ActionResult`. Use `toAppError` for DB errors.
+- `persistence/`: the only place that queries Supabase. Prefer RPCs for multi-row writes.
+- `ui/`: module components. Client components never import `persistence` or `server-only` code.
+- Cross-module imports go through `domain` or `application` exports only.
+- Integrations live behind interfaces in `src/integrations/<capability>/` with a development adapter.
+- Tenancy is URL-scoped (`/o/[orgSlug]/...`). Never store "current org" server-side.
+- Authenticated pages render dynamically; never cache user or tenant data in shared caches.
+- Keep docs in `docs/` current; record significant decisions in `docs/DECISIONS.md`.

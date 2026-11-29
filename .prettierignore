@@ -1,0 +1,8 @@
+node_modules
+.next
+package-lock.json
+src/components/ui
+supabase/.temp
+playwright-report
+test-results
+docs/PRODUCT_REQUIREMENTS.md

@@ -1,0 +1,19 @@
+---
+description: Security and authorization rules
+alwaysApply: true
+---
+
+# Security
+
+- Postgres is the authorization authority. App-layer checks are fast-fail only.
+- Never authorize using `user_metadata`, `app_metadata` or custom JWT claims. Only `auth.uid()` and the
+  `aal` claim are trusted.
+- Restricted resources must 404 and must not appear in lists, search, counts, exports or realtime.
+- `src/lib/supabase/admin.ts` (secret key) is server-only and limited to Auth admin operations. Never
+  use it to bypass RLS for tenant data reads/writes.
+- Validate all input with Zod at the boundary. Validate `next`/redirect params as same-origin paths.
+- Never log secrets, tokens, passwords, cookies or recovery codes. Use `logger` (redacts by key).
+- Tokens (invitations, recovery codes, API keys) are stored hashed; plaintext shown once.
+- No `dangerouslySetInnerHTML` with user content. Keep CSP nonce-based.
+- Audit security-relevant actions inside the same transaction as the change.
+- Do not claim regulatory certification or legal compliance in UI or docs.

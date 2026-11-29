@@ -1,0 +1,22 @@
+---
+description: Rules for Supabase migrations, RLS and SQL functions
+globs: supabase/**
+alwaysApply: false
+---
+
+# Database migrations
+
+- New file per change: `npx supabase migration new <name>`. Never edit migrations applied to shared envs.
+- Tenant tables: `organization_id uuid not null`, `unique (id, organization_id)` on parents, composite
+  FKs `(x_id, organization_id)` on children, indexes on FK columns and common filters.
+- `alter table ... enable row level security` on every table; write explicit policies per command.
+- Revoke `insert, update, delete` from `anon, authenticated` on tenant tables; writes via RPCs.
+- Use `(select auth.uid())` and `(select authz.fn(...))` in policies for initplan caching.
+- `SECURITY DEFINER` functions: `set search_path = ''`, schema-qualify everything, check
+  `auth.uid()` and permissions explicitly, `revoke execute on function ... from public, anon`,
+  `grant execute ... to authenticated` only if clients need it.
+- Raise errors as `raise exception 'CCC_<CODE>' using errcode = '<sqlstate>', detail = '...'`.
+- Write audit rows (`private.audit(...)`) in the same transaction as the change.
+- Timestamps `timestamptz default now()`; enums as `text` + `check`.
+- Add pgTAP tests in `supabase/tests/database/` for every policy/RPC; run `npm run db:reset && npm run test:db`.
+- Regenerate types with `npm run db:types`.

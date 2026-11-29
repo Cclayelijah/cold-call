@@ -1,0 +1,16 @@
+---
+description: Testing rules
+globs: tests/**,supabase/tests/**,**/*.test.ts,**/*.spec.ts
+alwaysApply: false
+---
+
+# Testing
+
+- Unit (Vitest): pure domain rules and schemas in `tests/unit`. No network.
+- Database (pgTAP): every RLS policy, RPC and constraint that enforces security gets a test,
+  including the negative (cross-tenant / escalation / gated) case. Impersonate with
+  `tests.authenticate_as(user_id[, aal])`.
+- E2E (Playwright): critical journeys against local Supabase; read auth emails from Mailpit.
+- Fictional data only (`*.test` domains, 555-01xx numbers). No real calls, emails, or charges.
+- A bug fix includes a test that fails without the fix.
+- Never weaken a security assertion to make a test pass.
